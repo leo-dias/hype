@@ -26,6 +26,8 @@ Open the file menu (document icon) → **Settings → Use Vim keybindings**. Thi
 
 Start in Normal mode. Use `i` to insert, `Esc` to return to Normal mode, `u` and Control+R for buffer undo/redo. `Tab` and `Shift+Tab` still switch focus between the editor and thumbnails. Command shortcuts belong to Hype, including Command+P to present and Command+Z for document undo. Changing buffers or restoring a document revision resets Vim undo history.
 
+With the slide thumbnails focused, press `j` for the next slide or `k` for the previous slide. Press `Tab` to return to editing.
+
 `:w` asks Hype to save the deck. `:q` returns to standard editing for this window without changing the saved preference. Use the menu switch to disable Vim permanently. Hype edits one in-memory buffer at a time; opening unrelated files or splits in Neovim is unsupported.
 
 Hype starts a clean Neovim without your normal init or plugins. To customize it, optionally create `~/.config/hype/nvim/init.lua` with trusted Lua, for example:

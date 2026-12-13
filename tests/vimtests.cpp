@@ -198,7 +198,7 @@ class VimTests : public QObject {
     }
     void transitions_data() {
         QTest::addColumn<QString>("action");
-        for (auto name : {"wheel", "paste", "navigate"})
+        for (auto name : {"wheel", "paste", "navigate", "sidebar"})
             QTest::newRow(name) << QString(name);
     }
     void transitions() {
@@ -219,6 +219,27 @@ class VimTests : public QObject {
         auto cleanup = qScopeGuard([&] { g.setPreference(false); });
         w->findChild<QQuickItem *>("slideEditor")->forceActiveFocus();
         QVERIFY(g.flush());
+        if (action == "sidebar") {
+            QTest::keyClick(w, Qt::Key_Tab);
+            auto sidebar = w->findChild<QQuickItem *>("thumbnails");
+            QTRY_VERIFY(sidebar->hasActiveFocus());
+            QTest::keyClick(w, Qt::Key_J);
+            QCOMPARE(deck.selected(), 1);
+            QTest::keyClick(w, Qt::Key_J);
+            QCOMPARE(deck.selected(), 1);
+            QTest::keyClick(w, Qt::Key_K);
+            QCOMPARE(deck.selected(), 0);
+            QTest::keyClick(w, Qt::Key_Tab);
+            for (auto key : {Qt::Key_0, Qt::Key_I, Qt::Key_J, Qt::Key_K, Qt::Key_Escape})
+                QTest::keyClick(w, key);
+            QVERIFY(g.flush());
+            QCOMPARE(deck.slideText(), QString("jkOne"));
+            g.setPreference(false);
+            sidebar->forceActiveFocus();
+            QTest::keyClick(w, Qt::Key_J);
+            QCOMPARE(deck.selected(), 0);
+            return;
+        }
         if (action == "navigate") {
             QTest::keyClick(w, Qt::Key_Period, Qt::ControlModifier);
             QTRY_VERIFY(w->findChild<QQuickItem *>("sourceEditor")->hasActiveFocus());

@@ -1221,6 +1221,7 @@ ApplicationWindow {
                 ["Tab", qsTr("Switch between slides and editor")], ["Enter", qsTr("Open slide from Overview")],
                 ["? / F1", qsTr("Show these shortcuts")] ] },
             { title: qsTr("Slides"), keys: [
+                ...(win.vimEnabled ? [["k / j", qsTr("Previous or next slide")]] : []),
                 ["Arrows", qsTr("Previous or next slide, by row in Overview")], ["Page Up / Page Down", qsTr("Jump five slides, or five rows in Overview")],
                 ["Home / End", qsTr("First or last slide when focused in Slides list")], ["Shift+Arrows", qsTr("Extend the selection")],
                 ["Ctrl+Arrows", qsTr("Move selected slides")], ["Ctrl+Page Up / Page Down", qsTr("Move selected slides five places")],
@@ -1418,6 +1419,13 @@ ApplicationWindow {
                     cacheBuffer: height * 2
                     highlightFollowsCurrentItem: false
                     keyNavigationEnabled: false // Window shortcuts drive the selection.
+                    Keys.onPressed: function(event) {
+                        if (!win.vimEnabled || win.popupOpen || win.presenting || deck.compressingImage ||
+                            event.modifiers !== Qt.NoModifier || (event.key !== Qt.Key_J && event.key !== Qt.Key_K)) return
+                        event.accepted = true
+                        deck.select(deck.selected + (event.key === Qt.Key_J ? 1 : -1))
+                        if (win.markdown) win.alignSource(false)
+                    }
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
                     property int hoveredSlide: -1
                     property int wheelDirection: 0
