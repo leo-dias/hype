@@ -16,7 +16,8 @@ ApplicationWindow {
     visible: true
     title: deck.title + (deck.dirty ? " •" : "") + " — Hype"
     AppTheme { id: appTheme }
-    readonly property var ui: appTheme.colors
+    readonly property var ui: Qt.platform.os === "osx"
+        ? appTheme.deckColors(deck.background, deck.foreground, deck.accent) : appTheme.colors
     readonly property int rounding: appTheme.rounding
     // Small controls soften only when the desktop theme rounds its windows.
     readonly property int softRadius: Math.min(3, rounding)

@@ -1,4 +1,5 @@
 #pragma once
+#include <QColor>
 #include <QFileSystemWatcher>
 #include <QList>
 #include <QObject>
@@ -18,6 +19,7 @@ class AppTheme : public QObject {
     explicit AppTheme(QObject *parent = nullptr);
     explicit AppTheme(const QString &currentDirectory, QObject *parent = nullptr);
     QVariantMap colors() const { return m_colors; }
+    Q_INVOKABLE QVariantMap deckColors(const QColor &background, const QColor &foreground, const QColor &accent) const;
     int rounding() const { return m_rounding; }
   signals:
     void changed();

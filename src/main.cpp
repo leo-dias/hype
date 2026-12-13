@@ -20,6 +20,9 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#ifdef Q_OS_MACOS
+void matchTitleBar(QQuickWindow *window);
+#endif
 #include <QScopeGuard>
 #include <QTimer>
 #include <cstdio>
@@ -194,6 +197,10 @@ int main(int argc, char **argv) {
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+#ifdef Q_OS_MACOS
+    if (QGuiApplication::platformName() == "cocoa")
+        matchTitleBar(qobject_cast<QQuickWindow *>(engine.rootObjects().first()));
+#endif
     if (args.isSet("markdown"))
         QMetaObject::invokeMethod(engine.rootObjects().first(), "openMarkdown");
     if (args.isSet("overview"))

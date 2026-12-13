@@ -47,18 +47,14 @@ AppTheme::AppTheme(const QString &currentDirectory, QObject *parent)
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_reload.start(); });
     reload();
 }
-void AppTheme::reload() {
-    const QString theme = m_currentDirectory + "/theme", path = theme + "/colors.toml";
-    QMap<QString, QColor> values;
-    for (const auto &[key, value] : readThemeColors(path))
-        values[key] = QColor(value);
+static QVariantMap panelColors(const QMap<QString, QColor> &values) {
     const QColor bg = values.value("background", QColor("#1a1b26"));
     const QColor fg = values.value("foreground", QColor("#c0caf5"));
     const QColor accent = values.value("accent", QColor("#7aa2f7"));
     const QColor selection = values.value("selection", mix(bg, accent, .3));
     const QColor border = mix(bg, fg, .22);
     const QColor inactiveSelection = mix(border, accent, .7);
-    const QVariantMap colors{{"background", bg},
+    return QVariantMap{{"background", bg},
                              {"foreground", fg},
                              {"accent", accent},
                              {"panel", mix(bg, fg, .025)},
@@ -74,6 +70,16 @@ void AppTheme::reload() {
                              {"accentHover", mix(accent, fg, .15)},
                              {"windowBorder", values.value("active_border_color", accent)},
                              {"error", values.value("red", QColor("#d94b4b"))}};
+}
+QVariantMap AppTheme::deckColors(const QColor &background, const QColor &foreground, const QColor &accent) const {
+    return panelColors({{"background", background}, {"foreground", foreground}, {"accent", accent}});
+}
+void AppTheme::reload() {
+    const QString theme = m_currentDirectory + "/theme", path = theme + "/colors.toml";
+    QMap<QString, QColor> values;
+    for (const auto &[key, value] : readThemeColors(path))
+        values[key] = QColor(value);
+    const auto colors = panelColors(values);
     // Popups take the desktop's window corners: square unless the theme rounds them.
     int rounding = 0;
     QStringList windowFiles;

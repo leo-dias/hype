@@ -2660,6 +2660,12 @@ static void write(const QString &path, const QString &content) {
             d.select(49);
             QTRY_COMPARE(player->property("playbackState").toInt(), 0);
         }
+#ifdef Q_OS_MACOS
+        d.editSource("---\ncolor_background: #faf8f2\ncolor_foreground: #282925\n---\n\n# Light");
+        QTRY_COMPARE(window->color().name(), QString("#f5f3ed"));
+        d.editSource("# Dark");
+        QTRY_COMPARE(window->color().name(), QString("#1e1f2b"));
+#endif
         QString many;
         for (int i = 0; i < 40; ++i)
             many += (i ? "\n\n---\n\n" : "") + QString("# Slide %1").arg(i);
