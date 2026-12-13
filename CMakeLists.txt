@@ -31,6 +31,9 @@ find_package(ZLIB REQUIRED)
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
 file(GLOB hype_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
+if(NOT APPLE)
+  list(FILTER hype_sources EXCLUDE REGEX "/vim[^/]*\\.(cpp|h)$")
+endif()
 list(REMOVE_ITEM hype_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(hype_core STATIC ${hype_sources})
 target_include_directories(hype_core PUBLIC src)
@@ -76,6 +79,15 @@ target_compile_definitions(hype PRIVATE HYPE_VERSION="${HYPE_VERSION}")
 set_target_properties(hype PROPERTIES INTERPROCEDURAL_OPTIMIZATION ON)
 
 enable_testing()
+if(APPLE)
+  pkg_check_modules(MSGPACK REQUIRED IMPORTED_TARGET msgpack-c)
+  target_link_libraries(hype_core PUBLIC PkgConfig::MSGPACK)
+  qt_add_resources(hype_core vim_resources PREFIX "/" BASE src FILES src/hype-nvim.lua)
+  add_executable(hype_vim tests/vimtests.cpp src/resources.qrc)
+  target_link_libraries(hype_vim PRIVATE hype_core Qt6::Test)
+  add_test(NAME hype_vim COMMAND hype_vim)
+  set_tests_properties(hype_vim PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+endif()
 
 # The tests read exports back with Qt Pdf, which ships in qt6-webengine, so
 # building the app alone doesn't need it; testing without it fails, not skips.
