@@ -78,22 +78,40 @@ void VimSession::send(QString method, QVariantList args) {
 }
 void VimSession::lua(QString code, QVariantList args) { send("nvim_exec_lua", {code, args}); }
 void VimSession::input(QString keys) {
-    if (!initialized) {
+    if (!initialized || acknowledged < inputBarrier) {
         if (running)
             queued.append(keys);
         return;
     }
+    // Only fast input can finish a pending text object such as vi{motion}.
+    send("nvim_input", {keys});
     if (generation)
-        lua("Hype.input(...)", {keys, ++serial});
-    else
-        send("nvim_input", {keys});
+        lua("Hype.acknowledge(...)", {++serial});
 }
-void VimSession::loadBuffer() { lua("Hype.load(...)", {generation, current, position}); }
-void VimSession::replace(QString text) { lua("Hype.replace(...)", {generation, text, ++serial}); }
-void VimSession::paste(QString text) { lua("Hype.paste(...)", {generation, text, ++serial}); }
+void VimSession::drainKeys() {
+    if (acknowledged < inputBarrier) return;
+    for (const auto &key : queued) input(key);
+    queued.clear();
+}
+// Fast input must not overtake the non-fast RPCs that change its destination.
+void VimSession::loadBuffer() {
+    inputBarrier = ++serial;
+    lua("Hype.load(...)", {generation, current, position, serial});
+}
+void VimSession::replace(QString text) {
+    inputBarrier = ++serial;
+    lua("Hype.replace(...)", {generation, text, serial});
+}
+void VimSession::paste(QString text) {
+    inputBarrier = ++serial;
+    lua("Hype.paste(...)", {generation, text, serial});
+}
 void VimSession::moveCursor(int offset) {
     position = offset;
-    if (initialized) lua("Hype.move(...)", {generation, offset, ++serial});
+    if (initialized) {
+        inputBarrier = ++serial;
+        lua("Hype.move(...)", {generation, offset, serial});
+    }
 }
 void VimSession::setContext(QString text, bool markdown, int pos) {
     ++generation;
@@ -143,9 +161,7 @@ void VimSession::receive(QByteArray data) {
             initialized = true;
             if (generation)
                 loadBuffer();
-            for (auto &key : queued)
-                input(key);
-            queued.clear();
+            drainKeys();
             emit ready();
         } else if (name == "config_error") {
             stop();
@@ -162,6 +178,7 @@ void VimSession::receive(QByteArray data) {
                 emit edited(current, source);
             }
             emit cursor(args.value(3).toInt());
+            drainKeys();
         } else if (name == "save" && args.value(0).toInt() == generation)
             emit saveRequested();
         else if (name == "quit")

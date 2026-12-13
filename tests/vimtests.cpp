@@ -131,6 +131,22 @@ class VimTests : public QObject {
         QTRY_COMPARE(errors.size(), 1);
         QCOMPARE(v.text(), QString("Hello!"));
     }
+    void visualInnerWord() {
+        VimSession v;
+        v.start();
+        v.setContext("one two", false, 1);
+        QVERIFY(v.flush());
+        for (auto key : {"v", "i", "w"}) {
+            v.input(key);
+            QTest::qWait(60);
+        }
+        QVERIFY(v.flush());
+        QCOMPARE(v.selection().size(), 1);
+        QCOMPARE(v.selection().first().toList(), QVariantList({0, 3}));
+        v.input("cnew<Esc>");
+        QVERIFY(v.flush());
+        QCOMPARE(v.text(), QString("new two"));
+    }
     void vimEditing() {
         VimSession v;
         v.start();
@@ -265,6 +281,13 @@ class VimTests : public QObject {
             QTest::keyClick(w, key);
         QTest::keyClick(w, Qt::Key_B, Qt::ControlModifier);
         QTRY_COMPARE(deck.slideText(), QString("😀 **abc**"));
+        QTest::keyClick(w, Qt::Key_U);
+        QTRY_COMPARE(deck.slideText(), QString("😀 abc"));
+        for (auto key : {Qt::Key_0, Qt::Key_W, Qt::Key_V, Qt::Key_I, Qt::Key_W})
+            QTest::keyClick(w, key, Qt::NoModifier, 40);
+        QTest::keyClick(w, Qt::Key_B, Qt::ControlModifier);
+        QTRY_COMPARE(deck.slideText(), QString("😀 **abc**"));
+        QVERIFY(g.enabledForEditing());
         QTest::keyClick(w, Qt::Key_U);
         QTRY_COMPARE(deck.slideText(), QString("😀 abc"));
         QTest::keyClick(w, Qt::Key_Period, Qt::ControlModifier);

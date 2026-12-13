@@ -61,10 +61,9 @@ function Hype.sync(serial)
   local cursor = offset(pos[1],pos[2])
   vim.rpcnotify(1, 'sync', generation, serial or 0, text, cursor, selection(cursor))
 end
-function Hype.input(keys, serial)
-  api.nvim_feedkeys(api.nvim_replace_termcodes(keys,true,false,true), 'mt', false)
+function Hype.acknowledge(serial)
   local id = generation
-  -- A scheduled callback can run before feedkeys drains the typeahead queue.
+  -- Input is asynchronous; wait for Neovim to drain the typeahead queue.
   local function acknowledge()
     if generation ~= id then return end
     if vim.fn.getchar(1) ~= 0 then vim.defer_fn(acknowledge, 1) else Hype.sync(serial) end
@@ -91,7 +90,7 @@ function Hype.move(id, offset, serial)
   move(api.nvim_buf_get_lines(buf,0,-1,true), offset)
   Hype.sync(serial)
 end
-function Hype.load(id, text, offset)
+function Hype.load(id, text, offset, serial)
   -- Queue Escape before any typing in the replacement buffer. Executing it
   -- recursively with feedkeys('x') restores the previous Insert mode.
   if api.nvim_get_mode().mode ~= 'n' then api.nvim_feedkeys(string.char(27), 'nt', false) end
@@ -120,6 +119,7 @@ function Hype.load(id, text, offset)
     opts.modified = false
   end})
   opts.filetype = 'markdown'
+  Hype.sync(serial)
 end
 vim.cmd([[cnoreabbrev <expr> q getcmdtype() == ':' && getcmdline() == 'q' ? 'HypeQuit' : 'q']])
 api.nvim_create_user_command('HypeQuit', function()

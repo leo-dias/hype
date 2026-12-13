@@ -46,6 +46,8 @@ class VimSession : public QObject {
     int generation = 0, serial = 0, acknowledged = 0, position = 0;
     QString current;
     QStringList queued;
+    int inputBarrier = 0;
+    void drainKeys();
     QVariantList ranges;
     void loadBuffer();
 };
