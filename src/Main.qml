@@ -8,6 +8,9 @@ import "Markdown.js" as Markdown
 
 ApplicationWindow {
     id: win
+    function shortcutLabel(label) {
+        return Qt.platform.os === "osx" ? label.replace(/Ctrl\+/g, "Cmd+") : label
+    }
     width: 1400; height: 900; minimumWidth: 900; minimumHeight: 600
     visible: true
     title: deck.title + (deck.dirty ? " •" : "") + " — Hype"
@@ -756,7 +759,7 @@ ApplicationWindow {
         Layout.leftMargin: primary ? 9 : 0
         padding: 0
         Accessible.name: description
-        ToolTip.visible: hovered; ToolTip.text: description
+        ToolTip.visible: hovered; ToolTip.text: win.shortcutLabel(description)
         contentItem: Item {
             AppIcon {
                 anchors.centerIn: parent; width: 18; height: 18; name: toolbarButton.iconName; opacity: toolbarButton.enabled ? 1 : 0.4
@@ -784,7 +787,7 @@ ApplicationWindow {
         leftPadding: 10; rightPadding: 10; topPadding: 0; bottomPadding: 0
         focusPolicy: Qt.NoFocus
         Accessible.name: description
-        ToolTip.visible: hovered; ToolTip.text: description
+        ToolTip.visible: hovered; ToolTip.text: win.shortcutLabel(description)
         contentItem: Row {
             spacing: 7; opacity: editorButton.enabled ? 1 : 0.4
             AppIcon { visible: !editorButton.menu || editorButton.compact; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: editorButton.iconName; color: editorButton.ink }
@@ -880,7 +883,7 @@ ApplicationWindow {
         contentItem: Item {
             opacity: appMenuItem.enabled ? 1 : 0.4
             Label { id: itemLabel; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: appMenuItem.text; font: appMenuItem.font; color: appMenuItem.ink }
-            Label { id: itemHint; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: appMenuItem.hint; font.pixelSize: 12; color: win.ui.muted }
+            Label { id: itemHint; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: win.shortcutLabel(appMenuItem.hint); font.pixelSize: 12; color: win.ui.muted }
         }
         background: Rectangle { radius: Math.min(4, win.rounding); color: appMenuItem.highlighted && appMenuItem.enabled ? win.ui.hover : "transparent" }
     }
@@ -1176,7 +1179,7 @@ ApplicationWindow {
                             RowLayout {
                                 required property var modelData
                                 spacing: 14
-                                Label { text: modelData[0].replace(/\+/g, " + "); font.family: "JetBrains Mono"; font.pixelSize: 12; color: win.ui.foreground; Layout.preferredWidth: 180 }
+                                Label { text: win.shortcutLabel(modelData[0]).replace(/\+/g, " + "); font.family: "JetBrains Mono"; font.pixelSize: 12; color: win.ui.foreground; Layout.preferredWidth: 180 }
                                 Label { text: modelData[1]; font.pixelSize: 13; color: win.ui.muted }
                             }
                         }

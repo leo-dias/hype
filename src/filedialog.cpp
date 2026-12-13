@@ -1,4 +1,15 @@
 #include "filedialog.h"
+#ifdef Q_OS_MACOS
+#include <QFileDialog>
+
+QString FileDialog::choose(bool save, const QString &location, const QString &label,
+                           const QStringList &patterns, QString *error) {
+    if (error) error->clear();
+    const QString filter = label + " (" + patterns.join(' ') + ")";
+    return save ? QFileDialog::getSaveFileName(nullptr, label, location, filter)
+                : QFileDialog::getOpenFileName(nullptr, label, location, filter);
+}
+#else
 #include <QCoreApplication>
 #include <QDBusArgument>
 #include <QDBusConnection>
@@ -139,3 +150,4 @@ bool FileDialog::eventFilter(QObject *, QEvent *event) {
         return false;
     }
 }
+#endif

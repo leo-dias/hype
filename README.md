@@ -1,4 +1,38 @@
-# Hype
+# Hype for macOS
+
+This is an independent macOS port of [Omacom Hype](https://github.com/omacom/hype), the Qt Markdown slide editor. It is unrelated to Tumult Hype.
+
+## Install on macOS
+
+```sh
+brew install leo-dias/tap/hype-mac
+hype-mac open
+```
+
+Homebrew builds the app locally. To launch it from Finder or Spotlight, link it once:
+
+```sh
+mkdir -p ~/Applications
+ln -s "$(brew --prefix hype-mac)/Hype.app" ~/Applications/Hype.app
+```
+
+Use **Command** in place of **Ctrl** in the Omarchy instructions below. Use **F5** or the play button to present (Command+Space normally opens Spotlight). Open decks with **Command+O** or `hype-mac open path/to/slides.md`. The CLI examples below use `hype`; Homebrew names it `hype-mac`.
+
+Three palettes are included. Additional themes go in `~/.config/omarchy/themes/<name>/colors.toml`. Desktop integration with Omarchy is Linux-specific. For matching typography, install JetBrains Mono.
+
+To build and test locally on macOS:
+
+```sh
+brew install cmake pkgconf qtbase qtdeclarative qtmultimedia qtsvg qtimageformats webp ffmpeg source-highlight qtwebengine
+cmake -S . -B build
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+open build/Hype.app
+```
+
+Qt WebEngine provides Qt PDF for tests only. The video test opens a window. Keep Homebrew's Qt libraries installed.
+
+## Original Omarchy documentation
 
 Simple presentations, written in Markdown. Big headlines, images, video, and code—with a visual editor to put everything in order.
 

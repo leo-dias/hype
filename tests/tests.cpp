@@ -1994,6 +1994,10 @@ static void write(const QString &path, const QString &content) {
         QVERIFY(deck.status().contains("slide changed"));
     }
     void videoHoldsLastFrameAndReplays() {
+#ifdef Q_OS_MACOS
+        if (QGuiApplication::platformName() == "offscreen")
+            QSKIP("AVFoundation needs a Cocoa window; covered by mac_video");
+#endif
         if (qEnvironmentVariable("HYPE_GUI_TESTS") == "0")
             QSKIP("HYPE_GUI_TESTS=0 skips the window-level tests");
         if (qEnvironmentVariable("QT_QUICK_BACKEND") == "software")

@@ -2,6 +2,9 @@
 #include <QFile>
 #include <QThread>
 #include <QtGlobal>
+#ifdef Q_OS_MACOS
+#include <mach/mach.h>
+#endif
 
 // Sizes parallel work to this machine: a big workstation uses its cores, while a small
 // laptop stays inside the memory it has free rather than swapping or being killed.
@@ -10,6 +13,15 @@ namespace budget {
 // Memory the kernel could hand out right now without swapping, or -1 when unknown. A
 // container or systemd slice with its own limit counts only the room left inside it.
 inline qint64 availableBytes() {
+#ifdef Q_OS_MACOS
+    vm_statistics64_data_t stats{};
+    mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+    const auto host = mach_host_self();
+    const auto result = host_statistics64(host, HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&stats), &count);
+    mach_port_deallocate(mach_task_self(), host);
+    if (result != KERN_SUCCESS) return -1;
+    return (qint64(stats.free_count) + stats.inactive_count) * vm_page_size;
+#else
     qint64 free = -1;
     // Files under /proc report a size of zero, so QFile::atEnd() is true before the first
     // read; read them whole instead of line by line.
@@ -41,6 +53,7 @@ inline qint64 availableBytes() {
         }
     }
     return free;
+#endif
 }
 
 // The arithmetic behind workers(), kept pure so it can be tested for any machine.

@@ -4,6 +4,10 @@
 #include "renderer.h"
 #include "translator.h"
 #include <QGuiApplication>
+#ifdef Q_OS_MACOS
+#include <QApplication>
+#include <QFileInfo>
+#endif
 #include <QCommandLineParser>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -26,6 +30,7 @@
                                                          QT_TR_NOOP("Select All")};
 // The desktop's interface font, e.g. "Adwaita Sans 11", which the gtk3 platform
 // theme used to supply. Without a settings portal Qt's default font stays.
+#ifndef Q_OS_MACOS
 static void adoptDesktopFont() {
     auto call = QDBusMessage::createMethodCall("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
                                                "org.freedesktop.portal.Settings", "ReadOne");
@@ -40,7 +45,9 @@ static void adoptDesktopFont() {
     font.setPointSizeF(size);
     QGuiApplication::setFont(font);
 }
+#endif
 int main(int argc, char **argv) {
+#ifndef Q_OS_MACOS
     // Hype themes itself. Qt's gtk3 platform theme only adds a use-after-free
     // inside GTK when the desktop theme changes under a running editor.
     qputenv("QT_QPA_PLATFORMTHEME", "generic");
@@ -48,6 +55,9 @@ int main(int argc, char **argv) {
     // even where the desktop exports QT_QPA_PLATFORM=wayland.
     // Bare hype prints help, as a command line tool should; launchers say hype open.
     const bool command = argc == 1 || isCliCommand(argv[1]);
+#else
+    const bool command = argc == 1 ? QFileInfo(argv[0]).fileName() != "Hype" : isCliCommand(argv[1]);
+#endif
     bool windowless = command;
     for (int i = 1; i < argc; ++i) {
         const QByteArray argument(argv[i]);
@@ -57,7 +67,15 @@ int main(int argc, char **argv) {
     }
     if (windowless)
         qputenv("QT_QPA_PLATFORM", "offscreen");
+#ifdef Q_OS_MACOS
+    // Finder launches without Homebrew's tools on PATH.
+    if (!windowless)
+        qputenv("PATH", qgetenv("PATH") + ":/opt/homebrew/bin:/usr/local/bin");
+    QApplication app(argc, argv);
+    QFont::insertSubstitution("JetBrains Mono", "Menlo");
+#else
     QGuiApplication app(argc, argv);
+#endif
     app.setApplicationName("hype");
     app.setApplicationVersion(HYPE_VERSION);
     app.setDesktopFileName(qEnvironmentVariable("HYPE_DESKTOP_FILE", "hype"));
@@ -147,7 +165,9 @@ int main(int argc, char **argv) {
         return success ? 0 : 1;
     }
     deck.enableAutosave();
+#ifndef Q_OS_MACOS
     adoptDesktopFont();
+#endif
     QQuickStyle::setStyle("Basic");
     qmlRegisterType<SlideItem>("Hype", 1, 0, "SlideCanvas");
     qmlRegisterType<AppTheme>("Hype", 1, 0, "AppTheme");

@@ -55,6 +55,19 @@ else()
 endif()
 
 add_executable(hype src/main.cpp src/resources.qrc)
+if(APPLE)
+  target_link_libraries(hype_core PUBLIC Qt6::Widgets)
+  target_sources(hype PRIVATE pkgbuild/Hype.icns)
+  set_source_files_properties(pkgbuild/Hype.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(hype PROPERTIES MACOSX_BUNDLE TRUE OUTPUT_NAME Hype
+    MACOSX_BUNDLE_GUI_IDENTIFIER com.github.leo-dias.hype
+    MACOSX_BUNDLE_BUNDLE_NAME Hype MACOSX_BUNDLE_ICON_FILE Hype.icns
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${HYPE_VERSION}")
+  add_custom_command(TARGET hype POST_BUILD COMMAND ${CMAKE_COMMAND} -E create_symlink
+    Hype.app/Contents/MacOS/Hype "${CMAKE_BINARY_DIR}/hype"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/pkgbuild/themes"
+      "$<TARGET_BUNDLE_DIR:hype>/Contents/Resources/themes")
+endif()
 target_link_libraries(hype PRIVATE hype_core)
 target_compile_definitions(hype PRIVATE HYPE_VERSION="${HYPE_VERSION}")
 set_target_properties(hype PROPERTIES INTERPROCEDURAL_OPTIMIZATION ON)
@@ -70,6 +83,10 @@ if(TARGET Qt6::Pdf)
   target_link_libraries(hype_tests PRIVATE hype_core Qt6::Widgets Qt6::Pdf Qt6::Test)
   set_target_properties(hype_tests PROPERTIES INTERPROCEDURAL_OPTIMIZATION ON)
   add_test(NAME hype_tests COMMAND hype_tests)
+  if(APPLE)
+    add_test(NAME mac_video COMMAND hype_tests videoHoldsLastFrameAndReplays)
+    set_tests_properties(mac_video PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=cocoa")
+  endif()
 else()
   message(WARNING "Qt Pdf was not found, so the tests can't be built; install qt6-webengine.")
   add_test(NAME hype_tests COMMAND sh -c "echo 'hype_tests needs Qt Pdf, from qt6-webengine' >&2; exit 1")
@@ -82,6 +99,10 @@ set_tests_properties(hype_tests PROPERTIES ENVIRONMENT
 # test_trials covers the trial import tools, which need their own Python packages.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
+  if(APPLE)
+    add_test(NAME mac_bundle COMMAND ${Python3_EXECUTABLE} -m unittest test_macos
+      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests)
+  endif()
   add_test(NAME hype_commands
     COMMAND ${Python3_EXECUTABLE} -m unittest test_cli test_export test_shutdown
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/tests)

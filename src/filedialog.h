@@ -7,10 +7,13 @@
 // Desktop-portal dialogs, with the same calling convention as Qt's static pickers.
 // The nested event loop keeps rendering and background jobs running while choosing.
 class FileDialog : public QObject {
+#ifndef Q_OS_MACOS
     Q_OBJECT
+#endif
   public:
     static QString choose(bool save, const QString &location, const QString &label,
                           const QStringList &patterns, QString *error);
+#ifndef Q_OS_MACOS
   private slots:
     void response(uint result, const QVariantMap &values);
   private:
@@ -20,4 +23,5 @@ class FileDialog : public QObject {
     QEventLoop m_loop;
     QString m_request, m_file, m_error;
     bool m_done = false;
+#endif
 };
