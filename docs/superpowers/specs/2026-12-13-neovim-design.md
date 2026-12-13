@@ -18,6 +18,12 @@ Use an embedded Neovim UI and asynchronous communication with Qt. The builder ch
 
 Apply changes through the same deck edit paths as the existing editors so preview, autosave and recovery stay current. Flush pending edits before changing slide, switching editors, saving, exporting, presenting, disabling Vim or closing. Reject stale updates across these transitions. Preserve Vim undo within a buffer, reset it when replacing the editing context, and keep Hype's document history. A failed startup or crash must leave the latest synchronized text editable in the standard editor and show a visible error.
 
+## Proposed interaction details
+
+- `u` and Control+R use Vim history. Command+Z and Command+Shift+Z use Hype history. If a document undo or redo replaces the active text, reset buffer history to that text so stale edits cannot reappear.
+- Apply toolbar formatting through Neovim as one undoable operation. Format character and line selections as contiguous ranges; for block selections apply inline formatting per selected row and line formatting once per affected line.
+- `:q` returns just this window to the standard editor until re-enabled or reopened. Only the menu switch changes the saved preference.
+
 ## Delivery and checks
 
 Add Neovim to the Homebrew formula and locate it from Finder as well as the shell. Test clean startup despite a conflicting personal config, Hype-only mappings and broken configs. Exercise both editors, keyboard focus in each mode, Command shortcuts, live preview, Unicode edits, undo, rapid slide changes, save/reopen and process failure. Run the existing suite and test the packaged app before releasing through the tap.
