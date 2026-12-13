@@ -8,6 +8,8 @@ Proposed default: an opt-in **Vim editing** switch in Hype's file menu, remember
 
 Hype owns Tab and Shift+Tab in every mode, even with custom mappings. Both use the existing focus switch between the editor and thumbnails. Preserve the cursor on return. Escape cancels a Vim command or returns to Normal mode inside the editor. Outside it Hype handles keys normally. Command shortcuts, including presentation, save and media paste, stay with Hype. Plain keys such as `?` belong to Neovim while editing.
 
+**Settings clarification:** Expose the opt-in as **Settings → Use Vim keybindings**, reachable from the file menu, off by default and persisted per macOS user. Apply it immediately in both editors. Turning it off restores standard editing without restarting Hype.
+
 ## Isolation and configuration
 
 Run a private Neovim instance per Hype window with clean defaults, no shared user startup files, plugins, history, swap or project-local configuration. Use private state paths. If `~/.config/hype/nvim/init.lua` exists, source it once after clean startup. This is trusted executable Lua for Hype alone; never search the deck directory for configuration. Allow mappings, options and autocommands. Restart Vim editing to reload. Document an example mapping and how to recover by renaming the file. On configuration error show the error and restart clean without that file.
