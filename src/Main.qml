@@ -28,6 +28,39 @@ ApplicationWindow {
     palette.highlight: win.ui.selection; palette.highlightedText: win.ui.selectionText
     palette.mid: win.ui.hover; palette.light: win.ui.border; palette.dark: win.ui.button
     property bool markdown: false
+    readonly property var vim: typeof vimGrid === "undefined" ? null : vimGrid
+    readonly property bool vimEnabled: vim !== null && vim.enabledForEditing
+    property bool applyingVim: false
+    function syncVim(force = false) {
+        if (!vimEnabled || applyingVim || overview) return
+        const editor = markdown ? sourceEditor : slideEditor
+        vim.context(markdown ? deck.source : deck.slideText, markdown, deck.selected, editor.cursorPosition, force)
+    }
+    Connections {
+        target: win.vim
+        function onEdited(text, source) {
+            win.applyingVim = true
+            const count = deck.count
+            if (source) deck.editSource(text)
+            else deck.editSlide(text)
+            win.applyingVim = false
+            if (!source && count !== deck.count) win.syncVim(true)
+        }
+        function onCursor(position) {
+            if (!win.vimEnabled) return
+            win.syncingEditor = true
+            const editor = win.markdown ? sourceEditor : slideEditor
+            editor.cursorPosition = Math.min(editor.length, position)
+            win.syncingEditor = false
+            if (win.markdown && editor.activeFocus) {
+                win.applyingVim = true
+                deck.selectAt(position)
+                win.applyingVim = false
+            }
+        }
+        function onSaveRequested() { deck.save() }
+        function onNotice(reason) { win.flashStatus(reason, true) }
+    }
     property bool overview: false
     readonly property string mode: overview ? "overview" : markdown ? "markdown" : "visual"
     readonly property bool canFormat: !popupOpen && !deck.compressingImage && !presenting && !overview
@@ -288,6 +321,7 @@ ApplicationWindow {
                   "bottom-left": qsTr("Bottom left"), "bottom": qsTr("Bottom"), "bottom-right": qsTr("Bottom right") })[id] || id
     }
     function changeMode(name, preserveEditing) {
+        if (vimEnabled && !vim.flush()) return
         const switchingEditors = preserveEditing && !overview && name !== "overview"
         const editorFocused = sourceEditor.activeFocus || slideEditor.activeFocus
         const position = switchingEditors && markdown
@@ -310,6 +344,7 @@ ApplicationWindow {
             focusTarget.forceActiveFocus()
         } else if (markdown) alignSource()
         else stage.forceActiveFocus()
+        syncVim(true)
     }
     // Ctrl+M flips between the overview and whichever editing mode you came from.
     property string editingMode: "visual"
@@ -432,6 +467,7 @@ ApplicationWindow {
             if (win.dragIndex < 0 && win.lastSelected !== deck.selected) Qt.callLater(thumbnails.revealSelection)
             win.syncVideo(win.lastSelected !== deck.selected)
             win.lastSelected = deck.selected
+            win.syncVim()
         }
         function onModelAboutToBeReset() {
             thumbnails.cancelFlick()
@@ -439,10 +475,11 @@ ApplicationWindow {
             thumbnails.scrollBeforeReset = thumbnails.contentY - thumbnails.originY
         }
         function onModelReset() { Qt.callLater(thumbnails.revealSelection) }
-        function onOpened(existing) { win.sourceOnlyCursor = -1; Qt.callLater(function() { win.focusForDeck(existing) }) }
+        function onOpened(existing) { win.sourceOnlyCursor = -1; win.syncVim(true); Qt.callLater(function() { win.focusForDeck(existing) }) }
     }
     onPresentingChanged: { if (player && presenting && deck.media.video && deck.media.autoplay) player.play() }
     onClosing: function(close) {
+        if (vimEnabled && !vim.flush()) { close.accepted = false; return }
         if (!allowClose && !deck.flushAutosave() && deck.dirty) {
             close.accepted = false
             if (presenting) togglePresent()

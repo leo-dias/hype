@@ -1,4 +1,5 @@
 #include "vimsession.h"
+#include "deck.h"
 #include <QtTest>
 
 class VimTests : public QObject {
@@ -61,6 +62,60 @@ class VimTests : public QObject {
         QTRY_COMPARE(ready.size(), 1);
         v.input(":cq!<CR>");
         QTRY_COMPARE(errors.size(), 1);
+    }
+    void rapidSwitch() {
+        VimSession v;
+        QString text;
+        connect(&v,&VimSession::edited,this,[&](QString t,bool){text=t;});
+        v.start();
+        v.setContext("",false);
+        v.input("iα😀");
+        QVERIFY(v.flush());
+        QCOMPARE(text,QString("α😀"));
+        v.setContext("Two",false);
+        v.input("A!<Esc>");
+        QVERIFY(v.flush());
+        QCOMPARE(text,QString("Two!"));
+        v.setContext("Two",false);
+        v.input("u");
+        QVERIFY(v.flush());
+        QCOMPARE(v.text(),QString("Two"));
+    }
+    void saveReopen() {
+        Deck deck;
+        VimSession v;
+        QString path=home.filePath("deck.md");
+        connect(&v,&VimSession::edited,&deck,&Deck::editSource);
+        connect(&v,&VimSession::saveRequested,this,[&]{ QVERIFY(deck.savePath(path)); });
+        QSignalSpy quit(&v,&VimSession::quitRequested);
+        v.start();
+        v.setContext("# Hi",true);
+        v.input("A!<Esc>:w<CR>");
+        QTRY_VERIFY(QFile::exists(path));
+        Deck reopened;
+        QVERIFY(reopened.loadPath(path,false));
+        QCOMPARE(reopened.source(),QString("# Hi!"));
+        v.input(":q<CR>");
+        QTRY_COMPARE(quit.size(),1);
+    }
+    void foreignBuffer() {
+        VimSession v;
+        v.start();
+        v.setContext("Mine",true);
+        v.input(":enew!<CR>iOther<Esc>");
+        v.flush();
+        QCOMPARE(v.text(),QString("Mine"));
+    }
+    void crashDuringEdit() {
+        VimSession v;
+        v.start();
+        v.setContext("Hello",false);
+        v.input("A!<Esc>");
+        QVERIFY(v.flush());
+        v.input(":cq!<CR>");
+        QSignalSpy errors(&v,&VimSession::failed);
+        QTRY_COMPARE(errors.size(),1);
+        QCOMPARE(v.text(),QString("Hello!"));
     }
 };
 QTEST_MAIN(VimTests)

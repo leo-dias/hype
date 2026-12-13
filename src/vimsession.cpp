@@ -1,5 +1,6 @@
 #include "vimsession.h"
 #include <QDir>
+#include <QElapsedTimer>
 #include <QStandardPaths>
 #include <msgpack.h>
 
@@ -62,7 +63,38 @@ void VimSession::send(QString method, QVariantList args) {
     msgpack_sbuffer_destroy(&buffer);
 }
 void VimSession::lua(QString code, QVariantList args) { send("nvim_exec_lua", {code, args}); }
-void VimSession::input(QString keys) { send("nvim_input", {keys}); }
+void VimSession::input(QString keys) {
+    if (!initialized) {
+        if (running) queued.append(keys);
+        return;
+    }
+    if (generation) lua("Hype.input(...)", {keys, ++serial});
+    else send("nvim_input", {keys});
+}
+void VimSession::loadBuffer() {
+    lua("Hype.load(...)", {generation, current, position});
+}
+void VimSession::setContext(QString text, bool markdown, int pos) {
+    ++generation;
+    current = text;
+    source = markdown;
+    position = pos;
+    if (initialized) loadBuffer();
+}
+bool VimSession::flush() {
+    QElapsedTimer clock;
+    clock.start();
+    while (running && (!initialized || acknowledged < serial)) {
+        const int left = 1500 - int(clock.elapsed());
+        if (left <= 0) {
+            fail("Neovim did not respond. Check the last edit before continuing.");
+            return false;
+        }
+        process.waitForReadyRead(left);
+    }
+    if (running) emit flushed();
+    return running;
+}
 void VimSession::receive(QByteArray data) {
     pending.append(data);
     while (!pending.isEmpty()) {
@@ -83,13 +115,28 @@ void VimSession::receive(QByteArray data) {
         if (name == "redraw") emit redraw(args);
         else if (name == "hype_ready") {
             timeout.stop();
+            initialized = true;
+            if (generation) loadBuffer();
+            for (auto &key : queued) input(key);
+            queued.clear();
             emit ready();
         } else if (name == "config_error") {
             stop();
             emit warning(args.value(0).toString());
             launch(true);
             return;
-        } else if (name == "nvim_error_event") emit warning(args.value(1).toString());
+        } else if (name == "sync") {
+            acknowledged = qMax(acknowledged, args.value(1).toInt());
+            if (args.value(0).toInt() != generation) continue;
+            if (args.value(2).typeId() == QMetaType::QString && current != args[2].toString()) {
+                current = args[2].toString();
+                emit edited(current, source);
+            }
+            emit cursor(args.value(3).toInt());
+        } else if (name == "save" && args.value(0).toInt() == generation) emit saveRequested();
+        else if (name == "quit") emit quitRequested();
+        else if (name == "foreign") fail("Only the Hype buffer can be edited here.");
+        else if (name == "nvim_error_event") emit warning(args.value(1).toString());
         else emit message(name, args);
     }
 }
@@ -107,7 +154,12 @@ VimSession::VimSession() {
         if (running && error == QProcess::FailedToStart) fail(process.errorString());
     });
 }
-void VimSession::start() { stop(); launch(false); }
+void VimSession::start() {
+    stop();
+    queued.clear();
+    generation = 0;
+    launch(false);
+}
 void VimSession::launch(bool clean) {
     auto binary = QStandardPaths::findExecutable("nvim");
     if (binary.isEmpty() || !state.isValid()) {
@@ -139,6 +191,8 @@ void VimSession::fail(QString error) {
 void VimSession::stop() {
     timeout.stop();
     running = false;
+    initialized = false;
+    acknowledged = serial;
     pending.clear();
     if (process.state() != QProcess::NotRunning) {
         process.kill();
