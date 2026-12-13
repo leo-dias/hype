@@ -191,6 +191,8 @@
   "Restored earlier version": "Restored earlier version",
   "Right": "Right",
   "Save": "Save",
+  "Settings": "Settings",
+  "Use Vim keybindings": "Use Vim keybindings",
   "Save As could not copy media for slide %1: %2": "Save As could not copy media for slide %1: %2",
   "Save As media collision: %1": "Save As media collision: %1",
   "Save File": "Save File",

@@ -18,6 +18,8 @@ class VimSession : public QObject {
     void setContext(QString text, bool markdown, int position = 0);
     QString text() const { return current; }
     bool flush();
+    void replace(QString text);
+    QVariantList selection() const { return ranges; }
   signals:
     void ready();
     void failed(QString reason);
@@ -29,6 +31,7 @@ class VimSession : public QObject {
     void flushed();
     void saveRequested();
     void quitRequested();
+
   private:
     void launch(bool clean);
     void fail(QString error);
@@ -41,5 +44,6 @@ class VimSession : public QObject {
     int generation = 0, serial = 0, acknowledged = 0, position = 0;
     QString current;
     QStringList queued;
+    QVariantList ranges;
     void loadBuffer();
 };

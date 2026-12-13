@@ -7,13 +7,20 @@
 static void pack(msgpack_packer *p, const QVariant &v) {
     switch (v.typeId()) {
     case QMetaType::Bool:
-        if (v.toBool()) msgpack_pack_true(p); else msgpack_pack_false(p);
+        if (v.toBool())
+            msgpack_pack_true(p);
+        else
+            msgpack_pack_false(p);
         break;
-    case QMetaType::Int: case QMetaType::LongLong: msgpack_pack_int64(p, v.toLongLong()); break;
+    case QMetaType::Int:
+    case QMetaType::LongLong:
+        msgpack_pack_int64(p, v.toLongLong());
+        break;
     case QMetaType::QVariantList: {
         auto a = v.toList();
         msgpack_pack_array(p, a.size());
-        for (auto &item : a) pack(p, item);
+        for (auto &item : a)
+            pack(p, item);
         break;
     }
     case QMetaType::QVariantMap: {
@@ -34,26 +41,33 @@ static void pack(msgpack_packer *p, const QVariant &v) {
 static QVariant unpack(const msgpack_object &o) {
     auto &v = o.via;
     switch (o.type) {
-    case MSGPACK_OBJECT_BOOLEAN: return v.boolean;
-    case MSGPACK_OBJECT_POSITIVE_INTEGER: return qint64(v.u64);
-    case MSGPACK_OBJECT_NEGATIVE_INTEGER: return qint64(v.i64);
-    case MSGPACK_OBJECT_STR: return QString::fromUtf8(v.str.ptr, v.str.size);
+    case MSGPACK_OBJECT_BOOLEAN:
+        return v.boolean;
+    case MSGPACK_OBJECT_POSITIVE_INTEGER:
+        return qint64(v.u64);
+    case MSGPACK_OBJECT_NEGATIVE_INTEGER:
+        return qint64(v.i64);
+    case MSGPACK_OBJECT_STR:
+        return QString::fromUtf8(v.str.ptr, v.str.size);
     case MSGPACK_OBJECT_ARRAY: {
         QVariantList list;
-        for (uint i=0; i<v.array.size; ++i) list.push_back(unpack(v.array.ptr[i]));
+        for (uint i = 0; i < v.array.size; ++i)
+            list.push_back(unpack(v.array.ptr[i]));
         return list;
     }
     case MSGPACK_OBJECT_MAP: {
         QVariantMap map;
-        for (uint i=0; i<v.map.size; ++i)
+        for (uint i = 0; i < v.map.size; ++i)
             map.insert(unpack(v.map.ptr[i].key).toString(), unpack(v.map.ptr[i].val));
         return map;
     }
-    default: return {};
+    default:
+        return {};
     }
 }
 void VimSession::send(QString method, QVariantList args) {
-    if (!running) return;
+    if (!running)
+        return;
     msgpack_sbuffer buffer;
     msgpack_sbuffer_init(&buffer);
     msgpack_packer p;
@@ -65,21 +79,24 @@ void VimSession::send(QString method, QVariantList args) {
 void VimSession::lua(QString code, QVariantList args) { send("nvim_exec_lua", {code, args}); }
 void VimSession::input(QString keys) {
     if (!initialized) {
-        if (running) queued.append(keys);
+        if (running)
+            queued.append(keys);
         return;
     }
-    if (generation) lua("Hype.input(...)", {keys, ++serial});
-    else send("nvim_input", {keys});
+    if (generation)
+        lua("Hype.input(...)", {keys, ++serial});
+    else
+        send("nvim_input", {keys});
 }
-void VimSession::loadBuffer() {
-    lua("Hype.load(...)", {generation, current, position});
-}
+void VimSession::loadBuffer() { lua("Hype.load(...)", {generation, current, position}); }
+void VimSession::replace(QString text) { lua("Hype.replace(...)", {generation, text, ++serial}); }
 void VimSession::setContext(QString text, bool markdown, int pos) {
     ++generation;
     current = text;
     source = markdown;
     position = pos;
-    if (initialized) loadBuffer();
+    if (initialized)
+        loadBuffer();
 }
 bool VimSession::flush() {
     QElapsedTimer clock;
@@ -92,7 +109,8 @@ bool VimSession::flush() {
         }
         process.waitForReadyRead(left);
     }
-    if (running) emit flushed();
+    if (running)
+        emit flushed();
     return running;
 }
 void VimSession::receive(QByteArray data) {
@@ -104,7 +122,8 @@ void VimSession::receive(QByteArray data) {
         auto status = msgpack_unpack_next(&result, pending.constData(), pending.size(), &used);
         auto packet = status > 0 ? unpack(result.data).toList() : QVariantList{};
         msgpack_unpacked_destroy(&result);
-        if (status == MSGPACK_UNPACK_CONTINUE && pending.size() < 64000000) return;
+        if (status == MSGPACK_UNPACK_CONTINUE && pending.size() < 64000000)
+            return;
         if (status <= 0 || packet.size() != 3 || packet[0].toInt() != 2) {
             fail("Invalid Neovim response");
             return;
@@ -112,12 +131,15 @@ void VimSession::receive(QByteArray data) {
         pending.remove(0, used);
         auto name = packet[1].toString();
         auto args = packet[2].toList();
-        if (name == "redraw") emit redraw(args);
+        if (name == "redraw")
+            emit redraw(args);
         else if (name == "hype_ready") {
             timeout.stop();
             initialized = true;
-            if (generation) loadBuffer();
-            for (auto &key : queued) input(key);
+            if (generation)
+                loadBuffer();
+            for (auto &key : queued)
+                input(key);
             queued.clear();
             emit ready();
         } else if (name == "config_error") {
@@ -127,31 +149,41 @@ void VimSession::receive(QByteArray data) {
             return;
         } else if (name == "sync") {
             acknowledged = qMax(acknowledged, args.value(1).toInt());
-            if (args.value(0).toInt() != generation) continue;
+            if (args.value(0).toInt() != generation)
+                continue;
+            ranges = args.value(4).toList();
             if (args.value(2).typeId() == QMetaType::QString && current != args[2].toString()) {
                 current = args[2].toString();
                 emit edited(current, source);
             }
             emit cursor(args.value(3).toInt());
-        } else if (name == "save" && args.value(0).toInt() == generation) emit saveRequested();
-        else if (name == "quit") emit quitRequested();
-        else if (name == "foreign") fail("Only the Hype buffer can be edited here.");
-        else if (name == "nvim_error_event") emit warning(args.value(1).toString());
-        else emit message(name, args);
+        } else if (name == "save" && args.value(0).toInt() == generation)
+            emit saveRequested();
+        else if (name == "quit")
+            emit quitRequested();
+        else if (name == "foreign")
+            fail("Only the Hype buffer can be edited here.");
+        else if (name == "nvim_error_event")
+            emit warning(args.value(1).toString());
+        else
+            emit message(name, args);
     }
 }
 VimSession::VimSession() {
     timeout.setSingleShot(true);
-    connect(&timeout, &QTimer::timeout, this, [this]{ fail("Neovim startup timed out"); });
-    connect(&process, &QProcess::readyReadStandardOutput, this, [this]{
+    connect(&timeout, &QTimer::timeout, this, [this] { fail("Neovim startup timed out"); });
+    connect(&process, &QProcess::readyReadStandardOutput, this, [this] {
         auto data = process.readAllStandardOutput();
-        if (running) receive(data);
+        if (running)
+            receive(data);
     });
-    connect(&process, &QProcess::finished, this, [this]{
-        if (running) fail("Neovim exited unexpectedly");
+    connect(&process, &QProcess::finished, this, [this] {
+        if (running)
+            fail("Neovim exited unexpectedly");
     });
-    connect(&process, &QProcess::errorOccurred, this, [this](auto error){
-        if (running && error == QProcess::FailedToStart) fail(process.errorString());
+    connect(&process, &QProcess::errorOccurred, this, [this](auto error) {
+        if (running && error == QProcess::FailedToStart)
+            fail(process.errorString());
     });
 }
 void VimSession::start() {
@@ -168,7 +200,8 @@ void VimSession::launch(bool clean) {
     }
     auto env = QProcessEnvironment::systemEnvironment();
     for (const auto &key : env.keys())
-        if (key.startsWith("VIM") || key.startsWith("NVIM") || key.startsWith("LUA_") || key == "EXINIT")
+        if (key.startsWith("VIM") || key.startsWith("NVIM") || key.startsWith("LUA_") ||
+            key == "EXINIT")
             env.remove(key);
     for (auto key : {"CONFIG", "CACHE", "DATA", "STATE"})
         env.insert(QString("XDG_%1_HOME").arg(key), state.filePath(key));
@@ -179,10 +212,12 @@ void VimSession::launch(bool clean) {
     running = true;
     timeout.start(5000);
     process.start(binary, {"--embed", "--clean", "-n", "-i", "NONE"});
-    send("nvim_ui_attach", {80, 12, QVariantMap{{"rgb",true},{"ext_linegrid",true}}});
+    send("nvim_ui_attach", {80, 12, QVariantMap{{"rgb", true}, {"ext_linegrid", true}}});
     QFile init(":/hype-nvim.lua");
-    if (!init.open(QFile::ReadOnly)) return fail(init.errorString());
-    lua(QString::fromUtf8(init.readAll()), {clean ? QString() : QDir::homePath()+"/.config/hype/nvim/init.lua"});
+    if (!init.open(QFile::ReadOnly))
+        return fail(init.errorString());
+    lua(QString::fromUtf8(init.readAll()),
+        {clean ? QString() : QDir::homePath() + "/.config/hype/nvim/init.lua"});
 }
 void VimSession::fail(QString error) {
     stop();

@@ -31,6 +31,12 @@ ApplicationWindow {
     readonly property var vim: typeof vimGrid === "undefined" ? null : vimGrid
     readonly property bool vimEnabled: vim !== null && vim.enabledForEditing
     property bool applyingVim: false
+    function attachVim() {
+        if (!vimEnabled) return
+        vim.attach(markdown ? sourceScroll.parent : slideScroll.parent, markdown ? sourceEditor : slideEditor)
+        syncVim(true)
+    }
+    onVimEnabledChanged: if (slideScroll && sourceScroll) attachVim()
     function syncVim(force = false) {
         if (!vimEnabled || applyingVim || overview) return
         const editor = markdown ? sourceEditor : slideEditor
@@ -59,6 +65,8 @@ ApplicationWindow {
             }
         }
         function onSaveRequested() { deck.save() }
+        function onPasteRequested() { if (!deck.pasteMedia()) win.vim.paste() }
+        function onHistoryRequested(redo) { if (redo) deck.redo(); else deck.undo() }
         function onNotice(reason) { win.flashStatus(reason, true) }
     }
     property bool overview: false
@@ -275,6 +283,17 @@ ApplicationWindow {
         if (page) flick.contentY = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height + flick.bottomMargin), scroll))
     }
     function formatSlide(kind) {
+        if (vimEnabled) {
+            if (!vim.flush()) return
+            let text = vim.text
+            const ranges = vim.ranges
+            for (let i = ranges.length - 1; i >= 0; --i)
+                text = Markdown.format(text, ranges[i][0], ranges[i][1], kind).text
+            vim.replace(text)
+            const editor = markdown ? sourceEditor : slideEditor
+            editor.forceActiveFocus()
+            return
+        }
         if (markdown) {
             const sourceEdit = Markdown.format(sourceEditor.text, sourceEditor.selectionStart, sourceEditor.selectionEnd, kind)
             sourceEditor.forceActiveFocus()
@@ -344,7 +363,7 @@ ApplicationWindow {
             focusTarget.forceActiveFocus()
         } else if (markdown) alignSource()
         else stage.forceActiveFocus()
-        syncVim(true)
+        attachVim()
     }
     // Ctrl+M flips between the overview and whichever editing mode you came from.
     property string editingMode: "visual"
@@ -445,7 +464,7 @@ ApplicationWindow {
         player.source = nextVideo
         if (presenting && deck.media.video && deck.media.autoplay) player.play()
     }
-    Component.onCompleted: { syncSourceEditor(); syncEditors(); syncVideo(true); lastSelected = deck.selected; Qt.callLater(thumbnails.revealSelection); if (deck.path !== "") focusForDeck(true) }
+    Component.onCompleted: { syncSourceEditor(); syncEditors(); syncVideo(true); lastSelected = deck.selected; Qt.callLater(thumbnails.revealSelection); if (deck.path !== "") focusForDeck(true); attachVim() }
     Connections {
         target: deck
         function onCompressingImageChanged() {
@@ -1162,6 +1181,19 @@ ApplicationWindow {
                     AppMenuItem { text: qsTr("Export as PowerPoint…"); hint: "Ctrl+Shift+E"; enabled: !deck.exporting; onTriggered: deck.exportDialog("pptx") }
                     AppMenuSeparator {}
                     AppMenuItem { text: qsTr("Version history…"); onTriggered: historyDialog.open() }
+                    AppMenu {
+                        title: qsTr("Settings")
+                        enabled: win.vim !== null
+                        hasChecks: true
+                        AppMenuItem {
+                            objectName: "useVim"
+                            text: qsTr("Use Vim keybindings")
+                            enabled: win.vim !== null
+                            checkable: true
+                            checked: win.vimEnabled
+                            onTriggered: win.vim.setPreference(checked)
+                        }
+                    }
                 }
             }
             ToolbarIconButton {
@@ -1643,6 +1675,7 @@ ApplicationWindow {
                         }
                         TextArea {
                             id: slideEditor; objectName: "slideEditor"; persistentSelection: true; textFormat: TextEdit.PlainText; color: win.ui.foreground; selectionColor: win.ui.selection; selectedTextColor: win.ui.selectionText; font.family: "JetBrains Mono"; font.pixelSize: 16
+                            readOnly: win.vimEnabled
                             onActiveFocusChanged: if (activeFocus) win.focusedEditor = "slide"
                             wrapMode: TextEdit.Wrap; leftPadding: 24; topPadding: 16; placeholderText: "# " + qsTr("Your headline")
                             onTextChanged: {
@@ -1686,6 +1719,7 @@ ApplicationWindow {
                         }
                         TextArea.flickable: TextArea {
                             id: sourceEditor; objectName: "sourceEditor"
+                            readOnly: win.vimEnabled
                             onActiveFocusChanged: if (activeFocus) win.focusedEditor = "source"
                             persistentSelection: true
                             textFormat: TextEdit.PlainText

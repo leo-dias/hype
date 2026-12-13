@@ -6,6 +6,7 @@
 #include <QGuiApplication>
 #ifdef Q_OS_MACOS
 #include <QApplication>
+#include "vimgrid.h"
 #include <QFileInfo>
 #endif
 #include <QCommandLineParser>
@@ -174,7 +175,13 @@ int main(int argc, char **argv) {
     QQuickStyle::setStyle("Basic");
     qmlRegisterType<SlideItem>("Hype", 1, 0, "SlideCanvas");
     qmlRegisterType<AppTheme>("Hype", 1, 0, "AppTheme");
+#ifdef Q_OS_MACOS
+    VimGrid vimGrid;
+#endif
     QQmlApplicationEngine engine;
+#ifdef Q_OS_MACOS
+    engine.rootContext()->setContextProperty("vimGrid", &vimGrid);
+#endif
     QObject::connect(&*translator, &Translator::changed, &deck, &Deck::retranslate);
     QObject::connect(&*translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     QObject::connect(&engine, &QQmlEngine::warnings, [](const QList<QQmlError> &errors) {
