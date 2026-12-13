@@ -16,7 +16,7 @@ mkdir -p ~/Applications
 ln -s "$(brew --prefix hype-mac)/Hype.app" ~/Applications/Hype.app
 ```
 
-Use **Command** in place of **Ctrl** in the Omarchy instructions below. Use **F5** or the play button to present (Command+Space normally opens Spotlight). Open decks with **Command+O** or `hype-mac open path/to/slides.md`. The CLI examples below use `hype`; Homebrew names it `hype-mac`.
+Use **Command** in place of **Ctrl** in the Omarchy instructions below. Use **Command+P**, **F5** or the play button to present. Open decks with **Command+O** or `hype-mac open path/to/slides.md`. The CLI examples below use `hype`; Homebrew names it `hype-mac`.
 
 Three palettes are included. Additional themes go in `~/.config/omarchy/themes/<name>/colors.toml`. Desktop integration with Omarchy is Linux-specific. For matching typography, install JetBrains Mono.
 
@@ -197,7 +197,7 @@ Colors and the font choice are saved in the Markdown file. Install the same font
 
 ## Present and export
 
-Click **Present** or press **Ctrl+Space** (or **F5**) to toggle fullscreen presentation from the selected slide. Press **Shift+F5** to start from the first slide, or return to it while already presenting. Click the slide to go to the next one. Use the arrows to navigate, Space to play or pause video, and Escape to return to editing.
+Click **Present** or press **F5** (**Command+P** on macOS, **Ctrl+Space** on Linux) to toggle fullscreen presentation from the selected slide. Press **Shift+F5** to start from the first slide, or return to it while already presenting. Click the slide to go to the next one. Use the arrows to navigate, Space to play or pause video, and Escape to return to editing.
 
 Finished videos hold their last frame. Press Space again to replay from the beginning.
 
@@ -263,7 +263,7 @@ Slide navigation and selection shortcuts apply when the sidebar or preview has f
 | Delete | Delete selected slides |
 | Ctrl+V | Paste text or add and name media |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
-| Ctrl+Space / F5 | Toggle presentation |
+| Command+P (macOS) / Ctrl+Space (Linux) / F5 | Toggle presentation |
 | Shift+F5 | Start presentation from the first slide |
 | Escape | Leave presentation |
 | Space | Play / pause video while presenting |

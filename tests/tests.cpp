@@ -3068,13 +3068,18 @@ static void write(const QString &path, const QString &content) {
         QVERIFY(!window->property("markdown").toBool());
         QVERIFY(stage->isVisible() && editor->isVisible());
         QVERIFY(editor->hasActiveFocus());
-        QTest::keyClick(window, Qt::Key_Space, Qt::ControlModifier);
+#ifdef Q_OS_MACOS
+        constexpr auto presentKey = Qt::Key_P;
+#else
+        constexpr auto presentKey = Qt::Key_Space;
+#endif
+        QTest::keyClick(window, presentKey, Qt::ControlModifier);
         QVERIFY(window->property("presenting").toBool());
         QVERIFY(!window->findChild<QQuickItem *>("editorPane")->isVisible());
         QVERIFY(stage->isVisible());
         QVERIFY2(!window->findChild<QQuickWindow *>("presenterWindow")->isVisible(),
                  "Presenter View opened on the only screen, covering the slides");
-        QTest::keyClick(window, Qt::Key_Space, Qt::ControlModifier);
+        QTest::keyClick(window, presentKey, Qt::ControlModifier);
         QVERIFY(!window->property("presenting").toBool());
         QVERIFY(editor->isVisible());
         QVERIFY(d.count() > 1);

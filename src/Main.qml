@@ -8,6 +8,7 @@ import "Markdown.js" as Markdown
 
 ApplicationWindow {
     id: win
+    readonly property string presentShortcut: Qt.platform.os === "osx" ? "Ctrl+P" : "Ctrl+Space"
     function shortcutLabel(label) {
         return Qt.platform.os === "osx" ? label.replace(/Ctrl\+/g, "Cmd+") : label
     }
@@ -714,7 +715,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+/"; enabled: win.canFormat; onActivated: win.formatSlide("comment") }
     Shortcut { sequences: ["Return", "Enter"]; enabled: !win.popupOpen && !deck.compressingImage && win.overview && !win.presenting; onActivated: win.focusMarkdown() }
     Shortcut { enabled: !win.popupOpen && !deck.compressingImage; sequence: "Ctrl+N"; onActivated: deck.newDeck() }
-    Shortcut { enabled: !win.popupOpen && !deck.compressingImage; sequences: ["F5", "Ctrl+Space"]; context: win.presenting ? Qt.ApplicationShortcut : Qt.WindowShortcut; autoRepeat: false; onActivated: win.togglePresent() }
+    Shortcut { enabled: !win.popupOpen && !deck.compressingImage; sequences: ["F5", win.presentShortcut]; context: win.presenting ? Qt.ApplicationShortcut : Qt.WindowShortcut; autoRepeat: false; onActivated: win.togglePresent() }
     Shortcut { enabled: !win.popupOpen && !deck.compressingImage; sequence: "Shift+F5"; context: win.presenting ? Qt.ApplicationShortcut : Qt.WindowShortcut; autoRepeat: false; onActivated: win.presentFromBeginning() }
     Shortcut { sequence: "Escape"; context: Qt.ApplicationShortcut; enabled: !win.popupOpen && !deck.compressingImage && win.presenting; onActivated: win.togglePresent() }
     Shortcut { sequence: "Ctrl+Z"; enabled: !win.popupOpen && !deck.compressingImage && (!slideEditor.activeFocus && !sourceEditor.activeFocus); onActivated: deck.undo() }
@@ -1126,7 +1127,7 @@ ApplicationWindow {
                 }
             }
             ToolbarIconButton {
-                objectName: "presentButton"; iconName: "present"; description: qsTr("Present") + " (Ctrl+Space)"; primary: true
+                objectName: "presentButton"; iconName: "present"; description: qsTr("Present") + " (" + win.presentShortcut + ")"; primary: true
                 onClicked: win.togglePresent()
             }
         }
@@ -1141,7 +1142,7 @@ ApplicationWindow {
         readonly property var groups: [
             { title: qsTr("Presentation"), keys: [
                 ["Ctrl+N", qsTr("New presentation")], ["Ctrl+O", qsTr("Open")], ["Ctrl+S", qsTr("Save")], ["Ctrl+Shift+S", qsTr("Save as")], ["Ctrl+Q", qsTr("Quit")],
-                ["Ctrl+E", qsTr("Export as PDF")], ["Ctrl+Shift+E", qsTr("Export as PowerPoint")], ["Ctrl+Space / F5", qsTr("Present")], ["Shift+F5", qsTr("Present from first slide")], ["Esc", qsTr("Stop presenting")],
+                ["Ctrl+E", qsTr("Export as PDF")], ["Ctrl+Shift+E", qsTr("Export as PowerPoint")], [win.presentShortcut + " / F5", qsTr("Present")], ["Shift+F5", qsTr("Present from first slide")], ["Esc", qsTr("Stop presenting")],
                 ["Space", qsTr("Play or pause video while presenting")] ] },
             { title: qsTr("View"), keys: [
                 ["Ctrl+M", qsTr("Overview on or off")], ["Ctrl+.", qsTr("Markdown source on or off")],
