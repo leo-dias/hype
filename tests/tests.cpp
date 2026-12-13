@@ -962,6 +962,7 @@ static void write(const QString &path, const QString &content) {
         QTRY_VERIFY(window->property("popupOpen").toBool());
         const QString source = deck.source();
         QTest::keyClick(window, Qt::Key_Delete);
+        QTest::keyClick(window, Qt::Key_Backspace);
         QTest::keyClick(window, Qt::Key_D, Qt::ControlModifier);
         QTest::keyClick(window, Qt::Key_Down);
         QTest::keyClick(window, Qt::Key_End);
@@ -969,6 +970,26 @@ static void write(const QString &path, const QString &content) {
         QCOMPARE(deck.selected(), 0);
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!history->property("visible").toBool());
+#ifdef Q_OS_MACOS
+        window->requestActivate();
+        auto sidebar = window->findChild<QQuickItem *>("thumbnails");
+        auto editor = window->findChild<QQuickItem *>("slideEditor");
+        QVERIFY(sidebar && editor);
+        sidebar->forceActiveFocus();
+        QTRY_VERIFY(sidebar->hasActiveFocus());
+        for (auto key : {Qt::Key_Backspace, Qt::Key_Delete}) {
+            QTest::keyClick(window, key);
+            QCOMPARE(deck.count(), 1);
+            QCOMPARE(deck.slideText(), QString("# Last"));
+            deck.undo();
+            QCOMPARE(deck.source(), source);
+        }
+        editor->forceActiveFocus();
+        editor->setProperty("cursorPosition", 7);
+        QTest::keyClick(window, Qt::Key_Backspace);
+        QCOMPARE(deck.count(), 2);
+        QCOMPARE(deck.slideText(), QString("# Firs"));
+#endif
         window->setProperty("allowClose", true);
         window->close();
     }
