@@ -20,10 +20,28 @@ Use **Command** in place of **Ctrl** in the Omarchy instructions below. Use **Co
 
 Three palettes are included. Additional themes go in `~/.config/omarchy/themes/<name>/colors.toml`. Desktop integration with Omarchy is Linux-specific. For matching typography, install JetBrains Mono.
 
-To build and test locally on macOS:
+## Vim editing on macOS
+
+Open the file menu (document icon) → **Settings → Use Vim keybindings**. This is off by default. The switch takes effect immediately for the slide editor and full Markdown editor and is remembered across launches. The Homebrew install includes Neovim.
+
+Start in Normal mode. Use `i` to insert, `Esc` to return to Normal mode, `u` and Control+R for buffer undo/redo. `Tab` and `Shift+Tab` still switch focus between the editor and thumbnails. Command shortcuts belong to Hype, including Command+P to present and Command+Z for document undo. Changing buffers or restoring a document revision resets Vim undo history.
+
+`:w` asks Hype to save the deck. `:q` returns to standard editing for this window without changing the saved preference. Use the menu switch to disable Vim permanently. Hype edits one in-memory buffer at a time; opening unrelated files or splits in Neovim is unsupported.
+
+Hype starts a clean Neovim without your normal init or plugins. To customize it, optionally create `~/.config/hype/nvim/init.lua` with trusted Lua, for example:
+
+```lua
+vim.keymap.set('n', 'Y', 'y$')
+vim.opt.ignorecase = true
+vim.opt.smartcase = true
+```
+
+Toggle Vim off and on to reload. If the file fails to load, Hype reports the error and retries with clean defaults. Rename `init.lua` to remove the customization.
+
+## Build and test locally on macOS
 
 ```sh
-brew install cmake pkgconf qtbase qtdeclarative qtmultimedia qtsvg qtimageformats webp ffmpeg source-highlight qtwebengine
+brew install cmake pkgconf qtbase qtdeclarative qtmultimedia qtsvg qtimageformats webp ffmpeg source-highlight qtwebengine msgpack neovim
 cmake -S . -B build
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
