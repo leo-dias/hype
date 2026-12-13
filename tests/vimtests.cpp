@@ -198,7 +198,7 @@ class VimTests : public QObject {
     }
     void transitions_data() {
         QTest::addColumn<QString>("action");
-        for (auto name : {"wheel", "paste", "navigate", "sidebar"})
+        for (auto name : {"wheel", "paste", "navigate", "sidebar", "presentation"})
             QTest::newRow(name) << QString(name);
     }
     void transitions() {
@@ -219,6 +219,29 @@ class VimTests : public QObject {
         auto cleanup = qScopeGuard([&] { g.setPreference(false); });
         w->findChild<QQuickItem *>("slideEditor")->forceActiveFocus();
         QVERIFY(g.flush());
+        if (action == "presentation") {
+            QTest::keyClick(w, Qt::Key_P, Qt::ControlModifier);
+            QTRY_VERIFY(w->property("presenting").toBool());
+            for (auto key : {Qt::Key_J, Qt::Key_K, Qt::Key_L, Qt::Key_H}) {
+                QTest::keyClick(w, key);
+                QCOMPARE(deck.selected(), key == Qt::Key_J || key == Qt::Key_L ? 1 : 0);
+            }
+            QTest::keyClick(w, Qt::Key_Escape);
+            QTRY_VERIFY(!w->property("presenting").toBool());
+            g.setPreference(false);
+            QTest::keyClick(w, Qt::Key_P, Qt::ControlModifier);
+            QTRY_VERIFY(w->property("presenting").toBool());
+            QTest::keyClick(w, Qt::Key_J);
+            QTest::keyClick(w, Qt::Key_L);
+            QCOMPARE(deck.selected(), 0);
+            QTest::keyClick(w, Qt::Key_Right);
+            QCOMPARE(deck.selected(), 1);
+            QTest::keyClick(w, Qt::Key_K);
+            QTest::keyClick(w, Qt::Key_H);
+            QCOMPARE(deck.selected(), 1);
+            QTest::keyClick(w, Qt::Key_Escape);
+            return;
+        }
         if (action == "sidebar") {
             QTest::keyClick(w, Qt::Key_Tab);
             auto sidebar = w->findChild<QQuickItem *>("thumbnails");

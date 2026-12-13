@@ -28,6 +28,8 @@ Start in Normal mode. Use `i` to insert, `Esc` to return to Normal mode, `u` and
 
 With the slide thumbnails focused, press `j` for the next slide or `k` for the previous slide. Press `Tab` to return to editing.
 
+While presenting, press `j` or `l` for the next slide and `k` or `h` for the previous slide. Arrow keys work with or without Vim enabled.
+
 `:w` asks Hype to save the deck. `:q` returns to standard editing for this window without changing the saved preference. Use the menu switch to disable Vim permanently. Hype edits one in-memory buffer at a time; opening unrelated files or splits in Neovim is unsupported.
 
 Hype starts a clean Neovim without your normal init or plugins. To customize it, optionally create `~/.config/hype/nvim/init.lua` with trusted Lua, for example:
