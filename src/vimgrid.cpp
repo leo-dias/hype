@@ -59,8 +59,13 @@ void VimGrid::setPreference(bool value) {
 void VimGrid::context(QString text, bool markdown, int index, int position, bool force) {
     if (!active)
         return;
-    if (!force && source == markdown && selected == index && original == text)
+    if (!force && source == markdown && original == text && (markdown || selected == index)) {
+        if (selected != index) {
+            selected = index;
+            session.moveCursor(position);
+        }
         return;
+    }
     original = text;
     source = markdown;
     selected = index;
@@ -273,7 +278,7 @@ bool VimGrid::eventFilter(QObject *obj, QEvent *event) {
 void VimGrid::paste() {
     auto text = QGuiApplication::clipboard()->text();
     if (!text.isEmpty())
-        session.send("nvim_paste", {text, true, -1});
+        session.paste(text);
 }
 void VimGrid::mouse(QString button, QString action, QPointF point) {
     if (!editor)

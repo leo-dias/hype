@@ -21,6 +21,7 @@ class VimGrid : public QQuickPaintedItem {
     Q_INVOKABLE bool flush() { return !active || session.flush(); }
     Q_INVOKABLE void replace(QString value) { session.replace(value); }
     Q_INVOKABLE void paste();
+    Q_INVOKABLE void moveCursor(int position) { session.moveCursor(position); }
     void paint(QPainter *p) override;
   signals:
     void preferenceChanged();

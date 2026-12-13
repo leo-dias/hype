@@ -71,6 +71,26 @@ function Hype.input(keys, serial)
   end
   vim.defer_fn(acknowledge, 1)
 end
+function Hype.paste(id, text, serial)
+  if generation ~= id or api.nvim_get_current_buf() ~= buf then return end
+  api.nvim_paste(text, true, -1)
+  Hype.sync(serial)
+end
+local function move(lines, offset)
+  for row, line in ipairs(lines) do
+    local length = vim.str_utfindex(line, 'utf-16')
+    if offset <= length then
+      api.nvim_win_set_cursor(0, {row, vim.str_byteindex(line, 'utf-16', math.max(offset,0), false)})
+      return
+    end
+    offset = offset - length - 1
+  end
+end
+function Hype.move(id, offset, serial)
+  if generation ~= id or api.nvim_get_current_buf() ~= buf then return end
+  move(api.nvim_buf_get_lines(buf,0,-1,true), offset)
+  Hype.sync(serial)
+end
 function Hype.load(id, text, offset)
   -- Queue Escape before any typing in the replacement buffer. Executing it
   -- recursively with feedkeys('x') restores the previous Insert mode.
@@ -90,14 +110,7 @@ function Hype.load(id, text, offset)
   opts.undolevels = -123456
   opts.modified = false
   tick = api.nvim_buf_get_changedtick(buf)
-  for row, line in ipairs(lines) do
-    local length = vim.str_utfindex(line, 'utf-16')
-    if offset <= length then
-      api.nvim_win_set_cursor(0, {row, vim.str_byteindex(line, 'utf-16', math.max(offset,0), false)})
-      break
-    end
-    offset = offset - length - 1
-  end
+  move(lines, offset)
   api.nvim_create_autocmd({'TextChanged','TextChangedI','TextChangedP','CursorMoved','CursorMovedI'}, {
     buffer=buf, callback=function() Hype.sync() end
   })

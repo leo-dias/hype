@@ -2,6 +2,7 @@
 #include "deck.h"
 #include "renderer.h"
 #include "vimgrid.h"
+#include <QClipboard>
 #include "vimsession.h"
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -178,6 +179,56 @@ class VimTests : public QObject {
         }
         VimGrid g;
         QVERIFY(!g.enabledForEditing());
+    }
+    void transitions_data() {
+        QTest::addColumn<QString>("action");
+        for (auto name : {"wheel", "paste", "navigate"})
+            QTest::newRow(name) << QString(name);
+    }
+    void transitions() {
+        QFETCH(QString, action);
+        Deck deck;
+        deck.editSource("One\n\n---\n\nTwo\n");
+        VimGrid g;
+        QQmlApplicationEngine engine;
+        engine.rootContext()->setContextProperty("deck", &deck);
+        engine.rootContext()->setContextProperty("vimGrid", &g);
+        engine.addImageProvider("slides", new Thumbnails(&deck));
+        engine.load(QUrl("qrc:/Main.qml"));
+        QVERIFY(!engine.rootObjects().empty());
+        auto w = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        w->requestActivate();
+        QTRY_VERIFY(w->isActive());
+        g.setPreference(true);
+        auto cleanup = qScopeGuard([&] { g.setPreference(false); });
+        w->findChild<QQuickItem *>("slideEditor")->forceActiveFocus();
+        QVERIFY(g.flush());
+        if (action == "navigate") {
+            QTest::keyClick(w, Qt::Key_Period, Qt::ControlModifier);
+            QTRY_VERIFY(w->findChild<QQuickItem *>("sourceEditor")->hasActiveFocus());
+            QTest::keyClick(w, Qt::Key_Down, Qt::ControlModifier);
+            QCOMPARE(deck.selected(), 1);
+        }
+        QTest::keyClick(w, Qt::Key_0);
+        QTest::keyClick(w, Qt::Key_I);
+        if (action == "paste") {
+            QGuiApplication::clipboard()->setText("PASTE");
+            QTest::keyClick(w, Qt::Key_V, Qt::ControlModifier);
+            QVERIFY(g.flush());
+            QCOMPARE(deck.slideText(), QString("PASTEOne"));
+        } else if (action == "wheel") {
+            QTest::keyClick(w, Qt::Key_X);
+            auto p = w->findChild<QQuickItem *>("thumbnails")->mapToScene({30, 40});
+            QWheelEvent wheel(p, w->mapToGlobal(p.toPoint()), {}, {0, -120}, Qt::NoButton,
+                              Qt::NoModifier, Qt::NoScrollPhase, false);
+            QCoreApplication::sendEvent(w, &wheel);
+            QCOMPARE(deck.selected(), 1);
+            QVERIFY(deck.source().startsWith("xOne"));
+        } else {
+            QTest::keyClick(w, Qt::Key_X);
+            QVERIFY(g.flush());
+            QVERIFY2(deck.source().contains("xTwo"), qPrintable(deck.source()));
+        }
     }
     void focusAndCommands() {
         Deck deck;

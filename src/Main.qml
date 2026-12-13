@@ -40,7 +40,8 @@ ApplicationWindow {
     function syncVim(force = false) {
         if (!vimEnabled || applyingVim || overview) return
         const editor = markdown ? sourceEditor : slideEditor
-        vim.context(markdown ? deck.source : deck.slideText, markdown, deck.selected, editor.cursorPosition, force)
+        const position = markdown && lastSelected !== deck.selected ? slideTextPosition() : editor.cursorPosition
+        vim.context(markdown ? deck.source : deck.slideText, markdown, deck.selected, position, force)
     }
     Connections {
         target: win.vim
@@ -410,6 +411,7 @@ ApplicationWindow {
         syncingEditor = true
         sourceEditor.cursorPosition = cursor
         syncingEditor = false
+        if (vimEnabled && markdown && navigationDelta) vim.moveCursor(cursor)
         if (focus) sourceEditor.forceActiveFocus()
         Qt.callLater(function() {
             let rect = sourceEditor.positionToRectangle(scrollPosition)
@@ -485,8 +487,8 @@ ApplicationWindow {
             win.syncEditors()
             if (win.dragIndex < 0 && win.lastSelected !== deck.selected) Qt.callLater(thumbnails.revealSelection)
             win.syncVideo(win.lastSelected !== deck.selected)
-            win.lastSelected = deck.selected
             win.syncVim()
+            win.lastSelected = deck.selected
         }
         function onModelAboutToBeReset() {
             thumbnails.cancelFlick()
@@ -1451,6 +1453,7 @@ ApplicationWindow {
                         let steps = Math.trunc(wheelRemainder)
                         if (!steps) { event.accepted = true; return }
                         wheelRemainder -= steps
+                        if (win.vimEnabled && !win.vim.flush()) { event.accepted = true; return }
                         thumbnails.forceActiveFocus()
                         deck.select(deck.selected - steps)
                         if (win.markdown) win.alignSource(false)

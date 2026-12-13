@@ -90,6 +90,11 @@ void VimSession::input(QString keys) {
 }
 void VimSession::loadBuffer() { lua("Hype.load(...)", {generation, current, position}); }
 void VimSession::replace(QString text) { lua("Hype.replace(...)", {generation, text, ++serial}); }
+void VimSession::paste(QString text) { lua("Hype.paste(...)", {generation, text, ++serial}); }
+void VimSession::moveCursor(int offset) {
+    position = offset;
+    if (initialized) lua("Hype.move(...)", {generation, offset, ++serial});
+}
 void VimSession::setContext(QString text, bool markdown, int pos) {
     ++generation;
     current = text;

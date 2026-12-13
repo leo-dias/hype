@@ -19,6 +19,8 @@ class VimSession : public QObject {
     QString text() const { return current; }
     bool flush();
     void replace(QString text);
+    void paste(QString text);
+    void moveCursor(int offset);
     QVariantList selection() const { return ranges; }
   signals:
     void ready();
